@@ -14,56 +14,56 @@ from scipy.optimize import Bounds, LinearConstraint, milp
 import streamlit as st
 
 st.set_page_config(
-    page_title="Secuenciación Industrial NP-Dura GMP con Limpiezas Cruzadas (QAOA)",
-    page_icon="🧪",
+    page_title="Proyecto 18 · Última Milla, Muelle y Ventanas Horarias (QAOA)",
+    page_icon="🚚",
     layout="wide",
 )
 
-# --- IDENTIDAD VISUAL PROPIA: GMP LIMPIO Y ÁMBAR DE CAMBIO ---
+# --- IDENTIDAD VISUAL: ASFALTO, PIZARRA Y ÁMBAR DE MUELLE ---
 st.markdown(
     """
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@400;600;700&display=swap');
 
         html, body, [class*="css"] {
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-family: 'Space Grotesk', sans-serif;
         }
         .stApp {
-            background: linear-gradient(180deg, #f4f9f8 0%, #e7f1ef 100%);
-            color: #0f2926;
+            background: linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
+            color: #0f172a;
         }
         [data-testid="stMetricValue"] {
             font-family: 'JetBrains Mono', monospace;
             font-size: 1.5rem !important;
-            color: #0f766e;
+            color: #1e293b;
         }
-        .gmp-header {
+        .dock-header {
             background: #ffffff;
-            border: 1px solid #cce0dc;
-            border-left: 6px solid #0f766e;
+            border: 1px solid #cbd5e1;
+            border-left: 6px solid #ea580c;
             border-radius: 12px;
             padding: 1.15rem 1.4rem;
             margin-bottom: 1rem;
-            box-shadow: 0 2px 10px rgba(15, 118, 110, 0.06);
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
         }
-        .gmp-tag {
+        .dock-tag {
             font-size: 0.76rem;
             font-weight: 700;
             letter-spacing: 0.08em;
             text-transform: uppercase;
-            color: #b45309;
+            color: #ea580c;
             margin-bottom: 0.25rem;
         }
         .stTabs [data-baseweb="tab"] {
-            background-color: #d6e7e4;
+            background-color: #e2e8f0;
             border-radius: 8px 8px 0 0;
             padding: 8px 16px;
             font-weight: 600;
-            color: #0f2926;
+            color: #1e293b;
             transform: none !important;
         }
         .stTabs [aria-selected="true"] {
-            background-color: #0f766e !important;
+            background-color: #1e293b !important;
             color: #ffffff !important;
             transform: none !important;
         }
@@ -73,71 +73,59 @@ st.markdown(
 )
 
 REQUIRED_COLUMNS = [
-    "Lote_Campana_GMP",
-    "Familia_Alergeno_Quimico",
-    "Ajuste_Secuencia_Idx",
-    "Cumplimiento_Caducidad_Idx",
-    "Riesgo_Contaminacion_Pct",
-    "Coste_Lote_EUR",
-    "Coste_Limpieza_Cruzada_EUR",
+    "Ruta_Ventana_Muelle",
+    "Zona_Operativa",
+    "Cumplimiento_Ventana_Idx",
+    "Previsibilidad_Jornada_Idx",
+    "Riesgo_Segunda_Visita_Pct",
+    "Coste_Ruta_EUR",
+    "Coste_Friccion_Muelle_EUR",
 ]
 
 DEFAULT_CATALOGO = pd.DataFrame({
-    "Lote_Campana_GMP": [
-        "L01: Crema-Base-Sin-Alergeno",
-        "L02: Emulsion-Avena-Suave",
-        "L03: Gel-Neutro-PH5",
-        "L04: Serum-VitaminaC-Estable",
-        "L05: Locion-Piel-Sensible",
-        "L06: Balsamo-Cera-Natural",
-        "L07: Suspension-Oral-Pediatrica",
-        "L08: Unguento-Mentol-Fuerte",
-        "L09: Champú-Sulfato-Libre",
-        "L10: Ampolla-Solucion-Isotonica",
-        "L11: Crema-Frutos-Secos-Alto",
-        "L12: Polvo-Liofilizado-Lote",
-        "L13: Gel-Antiseptico-Alcohol",
-        "L14: Leche-Limpiadora-Suave",
-        "L15: Pasta-Mineral-Zinc",
-        "L16: Lote-Residuo-Quimico-Critico",
+    "Ruta_Ventana_Muelle": [
+        "R01: Centro-Historico-06-08h",
+        "R02: Eje-Comercial-07-09h",
+        "R03: Poligono-Norte-06-10h",
+        "R04: HORECA-Madrugada-05-07h",
+        "R05: Farmacia-Express-08-10h",
+        "R06: Capilar-Sur-09-12h",
+        "R07: Puerto-Dique-07-11h",
+        "R08: Paqueteria-Urbana-10-13h",
+        "R09: Frio-Alimentario-06-09h",
+        "R10: Eje-Oeste-08-11h",
+        "R11: Retorno-Consolidado-12-14h",
+        "R12: MicroHub-Bicicargo-09-12h",
+        "R13: Gran-Superficie-05-08h",
+        "R14: Residencial-Tarde-15-18h",
+        "R15: Recogida-Devoluciones-14-17h",
+        "R16: Muelle-Saturado-Sin-Cita",
     ],
-    "Familia_Alergeno_Quimico": [
-        "Limpio-Base",
-        "Alergeno-Avena",
-        "Limpio-Base",
-        "Activo-Oxidable",
-        "Alergeno-Suave",
-        "Cera-Grasa",
-        "GMP-Oral",
-        "Solvente-Fuerte",
-        "Tensioactivo",
-        "Esteril-Linea",
-        "Alergeno-Critico",
-        "Polvo-Cruzado",
-        "Solvente-Fuerte",
-        "Alergeno-Suave",
-        "Mineral-Pesado",
-        "Bloqueo-CIP",
+    "Zona_Operativa": [
+        "Centro-ZBE", "Eje-Comercial", "Poligono-Industrial", "HORECA-Centro",
+        "Salud-Ventana-Dura", "Sur-Urbano", "Muelle-Pesado", "Urbano-Densidad",
+        "Cadena-Frio", "Oeste-Logistico", "Inversa-Hub", "Ultima-Milla-Cero",
+        "Gran-Cuenta", "Residencial", "Devoluciones", "Cuello-Botella",
     ],
-    "Ajuste_Secuencia_Idx": [
-        88.0, 81.0, 86.0, 84.0, 82.0, 77.0, 85.0, 74.0,
-        80.0, 87.0, 72.0, 75.0, 76.0, 83.0, 78.0, 47.0,
+    "Cumplimiento_Ventana_Idx": [
+        87.0, 83.0, 80.0, 86.0, 89.0, 77.0, 78.0, 76.0,
+        84.0, 81.0, 75.0, 85.0, 82.0, 74.0, 73.0, 48.0,
     ],
-    "Cumplimiento_Caducidad_Idx": [
-        85.0, 82.0, 84.0, 88.0, 80.0, 79.0, 86.0, 76.0,
-        81.0, 89.0, 73.0, 77.0, 78.0, 82.0, 75.0, 45.0,
+    "Previsibilidad_Jornada_Idx": [
+        82.0, 80.0, 84.0, 79.0, 85.0, 76.0, 75.0, 77.0,
+        81.0, 82.0, 78.0, 83.0, 80.0, 75.0, 74.0, 46.0,
     ],
-    "Riesgo_Contaminacion_Pct": [
-        9.0, 17.0, 11.0, 13.0, 16.0, 21.0, 12.0, 24.0,
-        15.0, 8.0, 36.0, 26.0, 22.0, 14.0, 19.0, 47.0,
+    "Riesgo_Segunda_Visita_Pct": [
+        14.0, 16.0, 12.0, 15.0, 10.0, 21.0, 19.0, 20.0,
+        13.0, 15.0, 22.0, 12.0, 14.0, 24.0, 25.0, 46.0,
     ],
-    "Coste_Lote_EUR": [
-        175.0, 165.0, 155.0, 210.0, 160.0, 170.0, 225.0, 185.0,
-        150.0, 240.0, 195.0, 180.0, 165.0, 155.0, 170.0, 280.0,
+    "Coste_Ruta_EUR": [
+        195.0, 175.0, 160.0, 185.0, 205.0, 150.0, 220.0, 155.0,
+        190.0, 165.0, 140.0, 145.0, 210.0, 135.0, 130.0, 290.0,
     ],
-    "Coste_Limpieza_Cruzada_EUR": [
-        95.0, 155.0, 105.0, 140.0, 135.0, 165.0, 150.0, 190.0,
-        120.0, 130.0, 235.0, 185.0, 160.0, 125.0, 145.0, 260.0,
+    "Coste_Friccion_Muelle_EUR": [
+        135.0, 120.0, 100.0, 140.0, 125.0, 115.0, 165.0, 110.0,
+        130.0, 110.0, 105.0, 95.0, 145.0, 100.0, 110.0, 240.0,
     ],
 })
 
@@ -148,31 +136,31 @@ def validar_catalogo(df_raw: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
     if faltantes:
         raise ValueError(f"Faltan columnas obligatorias: {', '.join(faltantes)}")
 
-    df = df_raw[REQUIRED_COLUMNS].dropna(subset=["Lote_Campana_GMP", "Familia_Alergeno_Quimico"]).reset_index(drop=True)
+    df = df_raw[REQUIRED_COLUMNS].dropna(subset=["Ruta_Ventana_Muelle", "Zona_Operativa"]).reset_index(drop=True)
     if len(df) < 3:
-        raise ValueError("El catálogo debe tener al menos 3 lotes GMP válidos.")
+        raise ValueError("El catálogo debe tener al menos 3 rutas/ventanas válidas.")
 
-    df["Lote_Campana_GMP"] = df["Lote_Campana_GMP"].astype(str).str.strip()
-    df["Familia_Alergeno_Quimico"] = df["Familia_Alergeno_Quimico"].astype(str).str.strip()
+    df["Ruta_Ventana_Muelle"] = df["Ruta_Ventana_Muelle"].astype(str).str.strip()
+    df["Zona_Operativa"] = df["Zona_Operativa"].astype(str).str.strip()
 
     num_cols = [
-        "Ajuste_Secuencia_Idx",
-        "Cumplimiento_Caducidad_Idx",
-        "Riesgo_Contaminacion_Pct",
-        "Coste_Lote_EUR",
-        "Coste_Limpieza_Cruzada_EUR",
+        "Cumplimiento_Ventana_Idx",
+        "Previsibilidad_Jornada_Idx",
+        "Riesgo_Segunda_Visita_Pct",
+        "Coste_Ruta_EUR",
+        "Coste_Friccion_Muelle_EUR",
     ]
     for col in num_cols:
         df[col] = pd.to_numeric(df[col], errors="coerce")
         if df[col].isna().any() or (df[col] < 0.0).any():
             raise ValueError(f"'{col}' debe contener valores numéricos >= 0.")
 
-    max_r = float(df["Riesgo_Contaminacion_Pct"].max())
-    if 0.0 < max_r <= 1.0:
-        df["Riesgo_Contaminacion_Pct"] = df["Riesgo_Contaminacion_Pct"] * 100.0
-        avisos.append("'Riesgo_Contaminacion_Pct' parecía en escala 0-1 y se convirtió a %.")
-    if (df["Riesgo_Contaminacion_Pct"] > 100.0).any():
-        raise ValueError("'Riesgo_Contaminacion_Pct' no puede superar 100.")
+    max_riesgo = float(df["Riesgo_Segunda_Visita_Pct"].max())
+    if 0.0 < max_riesgo <= 1.0:
+        df["Riesgo_Segunda_Visita_Pct"] = df["Riesgo_Segunda_Visita_Pct"] * 100.0
+        avisos.append("'Riesgo_Segunda_Visita_Pct' parecía en escala 0-1 y se convirtió a %.")
+    if (df["Riesgo_Segunda_Visita_Pct"] > 100.0).any():
+        raise ValueError("'Riesgo_Segunda_Visita_Pct' no puede superar 100.")
     return df, avisos
 
 
@@ -182,54 +170,52 @@ def detectar_incompatibilidades(
     pares_manuales: list[tuple[int, int]] | None = None,
 ) -> list[tuple[int, int, str]]:
     pares: dict[tuple[int, int], str] = {}
-    fam = df["Familia_Alergeno_Quimico"].str.upper().tolist()
+    nombres = df["Ruta_Ventana_Muelle"].str.upper().tolist()
+    zonas = df["Zona_Operativa"].str.upper().tolist()
 
     if activar_auto:
         for i in range(len(df)):
             for j in range(i + 1, len(df)):
                 doble_riesgo = (
-                    float(df.loc[i, "Riesgo_Contaminacion_Pct"]) >= 35.0
-                    and float(df.loc[j, "Riesgo_Contaminacion_Pct"]) >= 35.0
+                    float(df.loc[i, "Riesgo_Segunda_Visita_Pct"]) >= 35.0
+                    and float(df.loc[j, "Riesgo_Segunda_Visita_Pct"]) >= 35.0
                 )
-                alergeno_vs_esteril = (
-                    ("ALERGENO" in fam[i] and "ESTERIL" in fam[j])
-                    or ("ALERGENO" in fam[j] and "ESTERIL" in fam[i])
+                choque_muelle = (
+                    ("SATURADO" in nombres[i] and ("05-07H" in nombres[j] or "05-08H" in nombres[j]))
+                    or ("SATURADO" in nombres[j] and ("05-07H" in nombres[i] or "05-08H" in nombres[i]))
                 )
-                cip_vs_activo = (
-                    ("BLOQUEO-CIP" in fam[i] and "ACTIVO" in fam[j])
-                    or ("BLOQUEO-CIP" in fam[j] and "ACTIVO" in fam[i])
-                )
-                if doble_riesgo or alergeno_vs_esteril or cip_vs_activo:
-                    pares[(i, j)] = f"{df.loc[i, 'Lote_Campana_GMP']} vs {df.loc[j, 'Lote_Campana_GMP']} (Auto)"
+                doble_zbe = ("CENTRO-ZBE" in zonas[i] and "CENTRO-ZBE" in zonas[j])
+                if doble_riesgo or choque_muelle or doble_zbe:
+                    pares[(i, j)] = f"{df.loc[i, 'Ruta_Ventana_Muelle']} vs {df.loc[j, 'Ruta_Ventana_Muelle']} (Auto)"
 
     if pares_manuales:
         for i, j in pares_manuales:
             if 0 <= i < len(df) and 0 <= j < len(df) and i != j:
                 a, b = sorted((int(i), int(j)))
                 if (a, b) not in pares:
-                    pares[(a, b)] = f"{df.loc[a, 'Lote_Campana_GMP']} vs {df.loc[b, 'Lote_Campana_GMP']} (Manual)"
+                    pares[(a, b)] = f"{df.loc[a, 'Ruta_Ventana_Muelle']} vs {df.loc[b, 'Ruta_Ventana_Muelle']} (Manual)"
     return [(i, j, d) for (i, j), d in pares.items()]
 
 
-def coste_variable_lote_eur(df: pd.DataFrame, factor_limpieza: float) -> np.ndarray:
-    return (df["Coste_Lote_EUR"].values + df["Coste_Limpieza_Cruzada_EUR"].values * float(factor_limpieza)).astype(float)
+def coste_variable_ruta_eur(df: pd.DataFrame, factor_friccion: float) -> np.ndarray:
+    return (df["Coste_Ruta_EUR"].values + df["Coste_Friccion_Muelle_EUR"].values * float(factor_friccion)).astype(float)
 
 
-def coste_total_jornada_eur(indices: list[int], df: pd.DataFrame, fijo_eur: float, factor_limpieza: float) -> float:
+def coste_total_dia_eur(indices: list[int], df: pd.DataFrame, fijo_eur: float, factor_friccion: float) -> float:
     if not indices:
         return float(fijo_eur)
-    return float(fijo_eur + coste_variable_lote_eur(df, factor_limpieza)[indices].sum())
+    return float(fijo_eur + coste_variable_ruta_eur(df, factor_friccion)[indices].sum())
 
 
-def scores_unitarios(df: pd.DataFrame, k: int, factor_limpieza: float, cad_obj: float) -> np.ndarray:
+def scores_unitarios(df: pd.DataFrame, k: int, factor_friccion: float, prev_obj: float) -> np.ndarray:
     k_eff = max(1, int(k))
-    c_var = coste_variable_lote_eur(df, factor_limpieza)
+    c_var = coste_variable_ruta_eur(df, factor_friccion)
     base = (
-        0.65 * df["Ajuste_Secuencia_Idx"].values
-        + 0.45 * df["Cumplimiento_Caducidad_Idx"].values
-        - 0.60 * df["Riesgo_Contaminacion_Pct"].values
+        0.65 * df["Cumplimiento_Ventana_Idx"].values
+        + 0.45 * df["Previsibilidad_Jornada_Idx"].values
+        - 0.60 * df["Riesgo_Segunda_Visita_Pct"].values
     ) / float(k_eff)
-    bono = np.where(df["Cumplimiento_Caducidad_Idx"].values >= max(40.0, cad_obj), 4.0 / float(k_eff), 0.0)
+    bono = np.where(df["Previsibilidad_Jornada_Idx"].values >= max(40.0, prev_obj), 4.0 / float(k_eff), 0.0)
     return (base + bono - 0.025 * c_var).astype(float)
 
 
@@ -237,20 +223,20 @@ def puntuar_configuracion(
     indices: list[int],
     df: pd.DataFrame,
     pares_incomp: list[tuple[int, int, str]],
-    factor_limpieza: float,
-    cad_obj: float,
+    factor_friccion: float,
+    prev_obj: float,
     presupuesto_max_eur: float | None = None,
     fijo_eur: float = 0.0,
 ) -> float:
     if not indices:
         return -1e9
-    aj = float(df["Ajuste_Secuencia_Idx"].iloc[indices].mean())
-    cad = float(df["Cumplimiento_Caducidad_Idx"].iloc[indices].mean())
-    riesgo = float(df["Riesgo_Contaminacion_Pct"].iloc[indices].mean())
-    c_var = float(coste_variable_lote_eur(df, factor_limpieza)[indices].sum())
-    fam_cubiertas = int(df["Familia_Alergeno_Quimico"].iloc[indices].nunique())
+    cump = float(df["Cumplimiento_Ventana_Idx"].iloc[indices].mean())
+    prev = float(df["Previsibilidad_Jornada_Idx"].iloc[indices].mean())
+    riesgo = float(df["Riesgo_Segunda_Visita_Pct"].iloc[indices].mean())
+    c_var = float(coste_variable_ruta_eur(df, factor_friccion)[indices].sum())
+    zonas_cubiertas = int(df["Zona_Operativa"].iloc[indices].nunique())
 
-    pen_cad = 1.4 * max(0.0, float(cad_obj) - cad)
+    pen_prev = 1.4 * max(0.0, float(prev_obj) - prev)
     sel = set(indices)
     viol = sum(1 for i, j, _ in pares_incomp if i in sel and j in sel)
 
@@ -260,7 +246,10 @@ def puntuar_configuracion(
         if total > presupuesto_max_eur:
             pen_pres = 0.12 * (total - presupuesto_max_eur) + 25.0
 
-    return float(0.65 * aj + 0.45 * cad - 0.60 * riesgo - pen_cad - 0.025 * c_var + 4.0 * fam_cubiertas - 60.0 * viol - pen_pres)
+    return float(
+        0.65 * cump + 0.45 * prev - 0.60 * riesgo - pen_prev
+        - 0.025 * c_var + 4.0 * zonas_cubiertas - 60.0 * viol - pen_pres
+    )
 
 
 def reparar_factibilidad(
@@ -268,8 +257,8 @@ def reparar_factibilidad(
     k: int,
     presupuesto_max_eur: float,
     fijo_eur: float,
-    factor_limpieza: float,
-    cad_obj: float,
+    factor_friccion: float,
+    prev_obj: float,
     df: pd.DataFrame,
     pares_incomp: list[tuple[int, int, str]],
     scores_u: np.ndarray,
@@ -284,7 +273,7 @@ def reparar_factibilidad(
         if 0 <= idx < len(df) and idx not in elegidos:
             if any(e in elegidos for e in incomp_map[idx]):
                 continue
-            if coste_total_jornada_eur(elegidos + [idx], df, fijo_eur, factor_limpieza) <= presupuesto_max_eur:
+            if coste_total_dia_eur(elegidos + [idx], df, fijo_eur, factor_friccion) <= presupuesto_max_eur:
                 elegidos.append(idx)
             if len(elegidos) == k:
                 break
@@ -295,8 +284,10 @@ def reparar_factibilidad(
         for i in range(len(df)):
             if i in elegidos or any(e in elegidos for e in incomp_map[i]):
                 continue
-            if coste_total_jornada_eur(elegidos + [i], df, fijo_eur, factor_limpieza) <= presupuesto_max_eur:
-                sc = puntuar_configuracion(elegidos + [i], df, pares_incomp, factor_limpieza, cad_obj, presupuesto_max_eur, fijo_eur)
+            if coste_total_dia_eur(elegidos + [i], df, fijo_eur, factor_friccion) <= presupuesto_max_eur:
+                sc = puntuar_configuracion(
+                    elegidos + [i], df, pares_incomp, factor_friccion, prev_obj, presupuesto_max_eur, fijo_eur
+                )
                 cand_scores.append((sc, i))
         if not cand_scores:
             break
@@ -304,7 +295,7 @@ def reparar_factibilidad(
         elegidos.append(cand_scores[0][1])
 
     if len(elegidos) < k:
-        c_var = coste_variable_lote_eur(df, factor_limpieza)
+        c_var = coste_variable_ruta_eur(df, factor_friccion)
         for i in np.argsort(c_var):
             ii = int(i)
             if ii not in elegidos and not any(e in elegidos for e in incomp_map[ii]):
@@ -319,13 +310,13 @@ def resolver_milp(
     k: int,
     presupuesto_max_eur: float,
     fijo_eur: float,
-    factor_limpieza: float,
+    factor_friccion: float,
     pares_incomp: list[tuple[int, int, str]],
     scores_u: np.ndarray,
     fallback: list[int],
 ) -> list[int]:
     n = len(df)
-    c_var = coste_variable_lote_eur(df, factor_limpieza)
+    c_var = coste_variable_ruta_eur(df, factor_friccion)
     pres_var = max(0.0, float(presupuesto_max_eur) - float(fijo_eur))
     filas = [c_var, np.ones(n), -np.ones(n)]
     cotas = [pres_var, float(k), float(-k)]
@@ -335,7 +326,12 @@ def resolver_milp(
         row[j] = 1.0
         filas.append(row)
         cotas.append(1.0)
-    res = milp(c=-scores_u, integrality=np.ones(n), bounds=Bounds(0, 1), constraints=LinearConstraint(np.array(filas), -np.inf, np.array(cotas)))
+    res = milp(
+        c=-scores_u,
+        integrality=np.ones(n),
+        bounds=Bounds(0, 1),
+        constraints=LinearConstraint(np.array(filas), -np.inf, np.array(cotas)),
+    )
     if res.success and res.x is not None:
         sel = [int(i) for i in np.where(np.round(res.x) == 1)[0]]
         if len(sel) == k:
@@ -343,7 +339,13 @@ def resolver_milp(
     return fallback
 
 
-def resolver_qaoa_bloque(sub_idx: list[int], k_sub: int, scores_u: np.ndarray, pares_incomp: list[tuple[int, int, str]], seed: int) -> tuple[list[int], int, int]:
+def resolver_qaoa_bloque(
+    sub_idx: list[int],
+    k_sub: int,
+    scores_u: np.ndarray,
+    pares_incomp: list[tuple[int, int, str]],
+    seed: int,
+) -> tuple[list[int], int, int]:
     m = len(sub_idx)
     k_eff = max(1, min(k_sub, m))
     local_map = {g: p for p, g in enumerate(sub_idx)}
@@ -351,7 +353,7 @@ def resolver_qaoa_bloque(sub_idx: list[int], k_sub: int, scores_u: np.ndarray, p
     pen_card = 4.0 * escala
     pen_incomp = 25.0 * escala
 
-    qp = QuadraticProgram(f"GMP_{sub_idx[0]}_{sub_idx[-1]}")
+    qp = QuadraticProgram(f"RUTA_{sub_idx[0]}_{sub_idx[-1]}")
     for p in range(m):
         qp.binary_var(name=f"x_{p}")
     lin = {f"x_{p}": float(-scores_u[g]) + pen_card * (1.0 - 2.0 * k_eff) for p, g in enumerate(sub_idx)}
@@ -384,16 +386,35 @@ def resolver_qaoa_bloque(sub_idx: list[int], k_sub: int, scores_u: np.ndarray, p
     return sel, prof, puertas
 
 
-def simular_monte_carlo(indices: list[int], df: pd.DataFrame, n_iter: int, horizonte: int, pres_max: float, fijo: float, factor_limpieza: float, seed: int) -> dict[str, np.ndarray]:
+def simular_monte_carlo(
+    indices: list[int],
+    df: pd.DataFrame,
+    n_iter: int,
+    horizonte: int,
+    pres_max: float,
+    fijo: float,
+    factor_friccion: float,
+    seed: int,
+) -> dict[str, np.ndarray]:
     rng = np.random.default_rng(seed)
-    a_base = np.clip(df["Ajuste_Secuencia_Idx"].iloc[indices].values / 100.0, 0.05, 0.95)
-    c_base = np.clip(df["Cumplimiento_Caducidad_Idx"].iloc[indices].values / 100.0, 0.05, 0.95)
-    a_sim = rng.beta(np.maximum(a_base * 30.0, 0.2), np.maximum((1.0 - a_base) * 30.0, 0.2), size=(n_iter, len(indices))) * 100.0
-    c_sim = rng.beta(np.maximum(c_base * 30.0, 0.2), np.maximum((1.0 - c_base) * 30.0, 0.2), size=(n_iter, len(indices))) * 100.0
-    coste_dia = coste_total_jornada_eur(indices, df, fijo, factor_limpieza) * np.clip(rng.normal(1.0, 0.08, size=n_iter), 0.75, 1.35)
+    c_base = np.clip(df["Cumplimiento_Ventana_Idx"].iloc[indices].values / 100.0, 0.05, 0.95)
+    p_base = np.clip(df["Previsibilidad_Jornada_Idx"].iloc[indices].values / 100.0, 0.05, 0.95)
+    c_sim = rng.beta(
+        np.maximum(c_base * 30.0, 0.2),
+        np.maximum((1.0 - c_base) * 30.0, 0.2),
+        size=(n_iter, len(indices)),
+    ) * 100.0
+    p_sim = rng.beta(
+        np.maximum(p_base * 30.0, 0.2),
+        np.maximum((1.0 - p_base) * 30.0, 0.2),
+        size=(n_iter, len(indices)),
+    ) * 100.0
+    coste_dia = coste_total_dia_eur(indices, df, fijo, factor_friccion) * np.clip(
+        rng.normal(1.0, 0.08, size=n_iter), 0.75, 1.35
+    )
     return {
-        "ajuste_media": a_sim.mean(axis=1),
-        "cad_media": c_sim.mean(axis=1),
+        "cump_media": c_sim.mean(axis=1),
+        "prev_media": p_sim.mean(axis=1),
         "coste_dia": coste_dia,
         "coste_horizonte": coste_dia * horizonte,
         "cumple_pres": coste_dia <= pres_max,
@@ -402,11 +423,11 @@ def simular_monte_carlo(indices: list[int], df: pd.DataFrame, n_iter: int, horiz
 
 st.markdown(
     """
-    <div class="gmp-header">
-        <div class="gmp-tag">Proyecto 19 · Scheduling GMP NP-Duro &amp; Auditoría en Euros (€)</div>
-        <h1 style="margin:0; font-size:1.85rem; color:#0f2926;">🧪 Secuenciación Industrial NP-Dura GMP con Limpiezas Cruzadas (QAOA)</h1>
-        <p style="margin:0.4rem 0 0 0; color:#2b4c47;">
-            Ordenación de campañas y lotes minimizando limpiezas cruzadas CIP, alérgenos y caducidad en <code>€</code>
+    <div class="dock-header">
+        <div class="dock-tag">Proyecto 18 · Muelle, Ventanas Horarias &amp; Auditoría en Euros (€)</div>
+        <h1 style="margin:0; font-size:1.85rem; color:#0f172a;">🚚 Optimizador de Última Milla, Muelle y Ventanas Horarias (QAOA)</h1>
+        <p style="margin:0.4rem 0 0 0; color:#334155;">
+            Selección de rutas y bloques de muelle evitando salidas tarde, segundas visitas y fricción en <code>€</code>
             contrastando Regla Base, <code>MILP</code> y <code>QAOA</code> híbrido por bloques.
         </p>
     </div>
@@ -415,27 +436,29 @@ st.markdown(
 )
 
 with st.expander("📘 Metodología, Personalización con Datos Reales y Transparencia", expanded=False):
-    st.markdown("""
+    st.markdown(
+        """
 - **Personalización con datos reales:** Los catálogos y valores por defecto son ejemplos orientativos; puedes editar la tabla en la pestaña 1 o subir tu propio CSV/Excel con costes en euros (`€`).
 - **Motores evaluados bajo las mismas reglas:** Regla Base, `MILP` exacto (`SciPy`) y `QAOA` híbrido por bloques (`Qiskit` + reparación clásica).
-""")
+"""
+    )
 
-st.sidebar.header("⚙️ Parámetros GMP y Presupuesto (€)")
-num_lotes = st.sidebar.slider("Lotes / campañas objetivo por jornada (k):", 2, 8, 5)
-presupuesto_dia_eur = st.sidebar.slider("Presupuesto máximo diario de campaña (€/jornada):", 700, 4500, 2250, step=50)
-coste_fijo_eur = st.sidebar.slider("Coste fijo diario de línea / validación (€/jornada):", 100, 1400, 375, step=25)
-factor_limpieza = st.sidebar.slider("Factor de limpieza CIP / cambio de formato:", 0.85, 1.75, 1.15, step=0.05)
-cad_objetivo = st.sidebar.slider("Índice objetivo mínimo de caducidad:", 50, 95, 78)
+st.sidebar.header("⚙️ Parámetros de Muelle y Presupuesto (€)")
+num_rutas = st.sidebar.slider("Rutas / ventanas objetivo por jornada (k):", 2, 8, 5)
+presupuesto_dia_eur = st.sidebar.slider("Presupuesto máximo diario de despacho (€/jornada):", 700, 4500, 2100, step=50)
+coste_fijo_eur = st.sidebar.slider("Coste fijo diario de coordinación / muelle (€/jornada):", 100, 1400, 350, step=25)
+factor_friccion = st.sidebar.slider("Factor de fricción / horas extra en muelle:", 0.85, 1.75, 1.15, step=0.05)
+prev_objetivo = st.sidebar.slider("Índice objetivo mínimo de previsibilidad:", 50, 95, 76)
 iter_mc = st.sidebar.selectbox("Iteraciones Monte Carlo:", [500, 1000, 2000], index=1)
 horizonte = st.sidebar.number_input("Horizonte (jornadas):", min_value=5, max_value=240, value=20, step=1)
 aplicar_incomp = st.sidebar.checkbox("Aplicar incompatibilidades automáticas", value=True)
 seed_val = st.sidebar.number_input("Semilla reproducible (seed):", min_value=0, max_value=99999, value=42, step=1)
 
-st.sidebar.header("🏭 Referencia Convencional (Sin Secuenciación)")
-coste_conv_eur = st.sidebar.slider("Coste diario equivalente campaña tradicional (€/jornada):", 800, 6000, 3100, step=50)
-sobrecoste_pct = st.sidebar.slider("Sobrecoste por limpiezas extra / rechazos (%):", 0, 50, 15, step=1)
+st.sidebar.header("📦 Referencia Convencional (Sin Optimización)")
+coste_conv_eur = st.sidebar.slider("Coste diario equivalente despacho tradicional (€/jornada):", 800, 6000, 2900, step=50)
+sobrecoste_pct = st.sidebar.slider("Sobrecoste por segundas visitas / retrasos (%):", 0, 50, 15, step=1)
 
-st.sidebar.header("📂 Catálogo de Lotes GMP")
+st.sidebar.header("📂 Catálogo de Rutas y Ventanas")
 archivo = st.sidebar.file_uploader("Sube tu tabla CSV/Excel:", type=["csv", "xlsx"])
 if archivo is not None:
     try:
@@ -452,19 +475,19 @@ else:
 st.sidebar.download_button(
     label="📥 Descargar plantilla CSV de ejemplo",
     data=DEFAULT_CATALOGO.to_csv(index=False).encode("utf-8"),
-    file_name="catalogo_scheduling_gmp.csv",
+    file_name="catalogo_ultima_milla_ventanas.csv",
     mime="text/csv",
 )
 
 tab1, tab2, tab3, tab4 = st.tabs([
-    "🧪 1. Catálogo y Reglas",
+    "🚚 1. Catálogo y Reglas",
     "📊 2. Decisión y Comparativa",
     "🎲 3. Monte Carlo y Telemetría",
     "📑 4. Auditoría y Exportación (.xlsx)",
 ])
 
 with tab1:
-    st.subheader("Catálogo de Lotes GMP, Familias de Limpieza y Costes (€)")
+    st.subheader("Catálogo de Rutas, Ventanas Horarias y Costes (€)")
     df_edit_raw = st.data_editor(df_base, hide_index=True, use_container_width=True)
     try:
         df_edit, avisos_ed = validar_catalogo(df_edit_raw)
@@ -474,34 +497,43 @@ with tab1:
         st.error(f"Revisa la tabla: {exc}")
         st.stop()
 
-    st.subheader("Bloqueos Manuales por Alérgeno / Campaña")
-    ops = df_edit["Lote_Campana_GMP"].tolist()
+    st.subheader("Bloqueos Manuales de Muelle / Ventana")
+    ops = df_edit["Ruta_Ventana_Muelle"].tolist()
     pares_manuales: list[tuple[int, int]] = []
     c1, c2 = st.columns(2)
-    la = c1.selectbox("Lote A:", ["Ninguno"] + ops, index=0)
-    lb = c2.selectbox("Lote B:", ["Ninguno"] + ops, index=0)
-    if la != "Ninguno" and lb != "Ninguno" and la != lb:
-        pares_manuales.append((ops.index(la), ops.index(lb)))
+    ra = c1.selectbox("Ruta A:", ["Ninguno"] + ops, index=0)
+    rb = c2.selectbox("Ruta B:", ["Ninguno"] + ops, index=0)
+    if ra != "Ninguno" and rb != "Ninguno" and ra != rb:
+        pares_manuales.append((ops.index(ra), ops.index(rb)))
 
-k_act = min(num_lotes, len(df_edit))
+k_act = min(num_rutas, len(df_edit))
 
 with tab2:
     ejecutar = st.button("🚀 Ejecutar Optimización (Regla Base, MILP, QAOA) y Monte Carlo", type="primary")
-    if "res_p19" not in st.session_state:
-        st.session_state["res_p19"] = None
+    if "res_p18" not in st.session_state:
+        st.session_state["res_p18"] = None
 
     if ejecutar:
         with st.spinner("Resolviendo MILP, QAOA por bloques y Monte Carlo..."):
             n = len(df_edit)
             pares = detectar_incompatibilidades(df_edit, aplicar_incomp, pares_manuales)
-            c_var = coste_variable_lote_eur(df_edit, float(factor_limpieza))
+            c_var = coste_variable_ruta_eur(df_edit, float(factor_friccion))
             coste_min = float(coste_fijo_eur + np.sort(c_var)[:k_act].sum())
-            su = scores_unitarios(df_edit, k_act, float(factor_limpieza), float(cad_objetivo))
+            su = scores_unitarios(df_edit, k_act, float(factor_friccion), float(prev_objetivo))
 
-            raw_base = list(np.argsort(-df_edit["Ajuste_Secuencia_Idx"].values)[:k_act])
-            idx_base, _ = reparar_factibilidad(raw_base, k_act, float(presupuesto_dia_eur), float(coste_fijo_eur), float(factor_limpieza), float(cad_objetivo), df_edit, pares, su)
-            idx_milp = resolver_milp(df_edit, k_act, float(presupuesto_dia_eur), float(coste_fijo_eur), float(factor_limpieza), pares, su, idx_base)
-            idx_milp, _ = reparar_factibilidad(idx_milp, k_act, float(presupuesto_dia_eur), float(coste_fijo_eur), float(factor_limpieza), float(cad_objetivo), df_edit, pares, su)
+            raw_base = list(np.argsort(-df_edit["Cumplimiento_Ventana_Idx"].values)[:k_act])
+            idx_base, _ = reparar_factibilidad(
+                raw_base, k_act, float(presupuesto_dia_eur), float(coste_fijo_eur),
+                float(factor_friccion), float(prev_objetivo), df_edit, pares, su
+            )
+            idx_milp = resolver_milp(
+                df_edit, k_act, float(presupuesto_dia_eur), float(coste_fijo_eur),
+                float(factor_friccion), pares, su, idx_base
+            )
+            idx_milp, _ = reparar_factibilidad(
+                idx_milp, k_act, float(presupuesto_dia_eur), float(coste_fijo_eur),
+                float(factor_friccion), float(prev_objetivo), df_edit, pares, su
+            )
 
             cand_qaoa: list[int] = []
             prof_tot, puert_tot, bloques = 0, 0, 0
@@ -513,19 +545,25 @@ with tab2:
                 prof_tot += pr
                 puert_tot += pu
                 bloques += 1
-            idx_qaoa, directos_qaoa = reparar_factibilidad(cand_qaoa, k_act, float(presupuesto_dia_eur), float(coste_fijo_eur), float(factor_limpieza), float(cad_objetivo), df_edit, pares, su)
+            idx_qaoa, directos_qaoa = reparar_factibilidad(
+                cand_qaoa, k_act, float(presupuesto_dia_eur), float(coste_fijo_eur),
+                float(factor_friccion), float(prev_objetivo), df_edit, pares, su
+            )
 
             def resumir(idxs: list[int]) -> dict[str, float | int | str]:
-                ce = coste_total_jornada_eur(idxs, df_edit, float(coste_fijo_eur), float(factor_limpieza))
+                ce = coste_total_dia_eur(idxs, df_edit, float(coste_fijo_eur), float(factor_friccion))
                 return {
-                    "Configuracion": " + ".join(df_edit["Lote_Campana_GMP"].iloc[idxs].tolist()),
-                    "Ajuste_Media_Idx": float(df_edit["Ajuste_Secuencia_Idx"].iloc[idxs].mean()),
-                    "Caducidad_Media_Idx": float(df_edit["Cumplimiento_Caducidad_Idx"].iloc[idxs].mean()),
-                    "Riesgo_Contaminacion_Pct": float(df_edit["Riesgo_Contaminacion_Pct"].iloc[idxs].mean()),
-                    "Familias_Cubiertas": int(df_edit["Familia_Alergeno_Quimico"].iloc[idxs].nunique()),
+                    "Configuracion": " + ".join(df_edit["Ruta_Ventana_Muelle"].iloc[idxs].tolist()),
+                    "Cumplimiento_Media_Idx": float(df_edit["Cumplimiento_Ventana_Idx"].iloc[idxs].mean()),
+                    "Previsibilidad_Media_Idx": float(df_edit["Previsibilidad_Jornada_Idx"].iloc[idxs].mean()),
+                    "Riesgo_Segunda_Visita_Pct": float(df_edit["Riesgo_Segunda_Visita_Pct"].iloc[idxs].mean()),
+                    "Zonas_Cubiertas": int(df_edit["Zona_Operativa"].iloc[idxs].nunique()),
                     "Coste_Exacto": ce,
                     "Coste_EUR_Dia": int(round(ce)),
-                    "Score_Objetivo": puntuar_configuracion(idxs, df_edit, pares, float(factor_limpieza), float(cad_objetivo), float(presupuesto_dia_eur), float(coste_fijo_eur)),
+                    "Score_Objetivo": puntuar_configuracion(
+                        idxs, df_edit, pares, float(factor_friccion),
+                        float(prev_objetivo), float(presupuesto_dia_eur), float(coste_fijo_eur)
+                    ),
                 }
 
             mb, mm, mq = resumir(idx_base), resumir(idx_milp), resumir(idx_qaoa)
@@ -536,56 +574,99 @@ with tab2:
             conv_aj = int(round(float(coste_conv_eur) * (1.0 + sobrecoste_pct / 100.0)))
             dif_hor = int((conv_aj - int(m_ref["Coste_EUR_Dia"])) * int(horizonte))
 
-            mc_ref = simular_monte_carlo(idx_ref, df_edit, int(iter_mc), int(horizonte), float(presupuesto_dia_eur), float(coste_fijo_eur), float(factor_limpieza), int(seed_val))
-            mc_base = simular_monte_carlo(idx_base, df_edit, int(iter_mc), int(horizonte), float(presupuesto_dia_eur), float(coste_fijo_eur), float(factor_limpieza), int(seed_val))
+            mc_ref = simular_monte_carlo(
+                idx_ref, df_edit, int(iter_mc), int(horizonte),
+                float(presupuesto_dia_eur), float(coste_fijo_eur), float(factor_friccion), int(seed_val)
+            )
+            mc_base = simular_monte_carlo(
+                idx_base, df_edit, int(iter_mc), int(horizonte),
+                float(presupuesto_dia_eur), float(coste_fijo_eur), float(factor_friccion), int(seed_val)
+            )
 
-            st.session_state["res_p19"] = {
+            st.session_state["res_p18"] = {
                 "df": df_edit, "k": k_act, "pares": pares, "c_var": c_var, "coste_min": coste_min, "su": su,
                 "idx_base": idx_base, "idx_milp": idx_milp, "idx_qaoa": idx_qaoa,
                 "mb": mb, "mm": mm, "mq": mq, "metodo_ref": metodo_ref, "idx_ref": idx_ref, "m_ref": m_ref,
                 "conv_aj": conv_aj, "dif_hor": dif_hor, "mc_ref": mc_ref, "mc_base": mc_base,
                 "bloques": bloques, "directos_qaoa": directos_qaoa, "prof": prof_tot, "puertas": puert_tot,
                 "params": {
-                    "pres": int(presupuesto_dia_eur), "fijo": int(coste_fijo_eur), "limpieza": float(factor_limpieza),
-                    "cad_obj": int(cad_objetivo), "iter_mc": int(iter_mc), "horizonte": int(horizonte),
+                    "pres": int(presupuesto_dia_eur), "fijo": int(coste_fijo_eur), "friccion": float(factor_friccion),
+                    "prev_obj": int(prev_objetivo), "iter_mc": int(iter_mc), "horizonte": int(horizonte),
                     "incomp": bool(aplicar_incomp), "seed": int(seed_val),
                 },
             }
 
-    res = st.session_state["res_p19"]
+    res = st.session_state["res_p18"]
     if res is None:
-        st.info("Ajusta los parámetros y pulsa **Ejecutar Optimización** para auditar la secuencia GMP en euros (`€`).")
+        st.info("Ajusta los parámetros y pulsa **Ejecutar Optimización** para auditar el despacho en euros (`€`).")
     else:
         df_r, mb, mm, mq, m_ref = res["df"], res["mb"], res["mm"], res["mq"], res["m_ref"]
         ps = res["params"]
         mc_ref, mc_base = res["mc_ref"], res["mc_base"]
 
         k1, k2, k3, k4 = st.columns(4)
-        k1.metric(f"Mejor ({res['metodo_ref']}) — Ajuste", f"{m_ref['Ajuste_Media_Idx']:.1f} / 100", delta=f"{float(m_ref['Ajuste_Media_Idx']) - float(mb['Ajuste_Media_Idx']):+.1f} pts vs. Base")
+        k1.metric(
+            f"Mejor ({res['metodo_ref']}) — Ventana",
+            f"{m_ref['Cumplimiento_Media_Idx']:.1f} / 100",
+            delta=f"{float(m_ref['Cumplimiento_Media_Idx']) - float(mb['Cumplimiento_Media_Idx']):+.1f} pts vs. Base",
+        )
         k2.metric("Coste Total Jornada", f"{int(m_ref['Coste_EUR_Dia']):,} €/jornada", delta=f"Tope: {ps['pres']:,} €/jornada")
-        k3.metric("Ajuste Medio (MC)", f"{mc_ref['ajuste_media'].mean():.1f} / 100", delta=f"Cad. obj.: {ps['cad_obj']}")
+        k3.metric("Ventana Media (MC)", f"{mc_ref['cump_media'].mean():.1f} / 100", delta=f"Prev. obj.: {ps['prev_obj']}")
         k4.metric(f"Dif. Horizonte ({ps['horizonte']} j.)", f"{int(res['dif_hor']):,} €", delta=f"Conv.: {int(res['conv_aj']):,} €/jornada")
 
-        st.success(f"**Secuencia recomendada ({res['metodo_ref']}):** {m_ref['Configuracion']} | **Score:** {m_ref['Score_Objetivo']:.2f}")
+        st.success(f"**Estrategia recomendada ({res['metodo_ref']}):** {m_ref['Configuracion']} | **Score:** {m_ref['Score_Objetivo']:.2f}")
         ratio = (float(mq["Score_Objetivo"]) / float(mm["Score_Objetivo"]) * 100.0) if float(mm["Score_Objetivo"]) > 0 else 0.0
-        st.info(f"**Benchmark transparente:** MILP `{float(mm['Score_Objetivo']):.2f}` vs. QAOA híbrido `{float(mq['Score_Objetivo']):.2f}` ({ratio:.1f}% vs. MILP, `{res['directos_qaoa']}/{res['k']}` lotes directos antes de reparación).")
+        st.info(
+            f"**Benchmark transparente:** MILP `{float(mm['Score_Objetivo']):.2f}` vs. QAOA híbrido `{float(mq['Score_Objetivo']):.2f}` "
+            f"({ratio:.1f}% vs. MILP, `{res['directos_qaoa']}/{res['k']}` rutas directas antes de reparación)."
+        )
 
-        st.dataframe(pd.DataFrame([
-            {"Motor": "Regla Base", "Configuracion": mb["Configuracion"], "Score": round(float(mb["Score_Objetivo"]), 2), "Ajuste_Idx": round(float(mb["Ajuste_Media_Idx"]), 1), "Caducidad": round(float(mb["Caducidad_Media_Idx"]), 1), "Riesgo_Cont_Pct": round(float(mb["Riesgo_Contaminacion_Pct"]), 1), "Familias": mb["Familias_Cubiertas"], "Coste_EUR_Dia": int(mb["Coste_EUR_Dia"])},
-            {"Motor": "MILP", "Configuracion": mm["Configuracion"], "Score": round(float(mm["Score_Objetivo"]), 2), "Ajuste_Idx": round(float(mm["Ajuste_Media_Idx"]), 1), "Caducidad": round(float(mm["Caducidad_Media_Idx"]), 1), "Riesgo_Cont_Pct": round(float(mm["Riesgo_Contaminacion_Pct"]), 1), "Familias": mm["Familias_Cubiertas"], "Coste_EUR_Dia": int(mm["Coste_EUR_Dia"])},
-            {"Motor": "QAOA Híbrido", "Configuracion": mq["Configuracion"], "Score": round(float(mq["Score_Objetivo"]), 2), "Ajuste_Idx": round(float(mq["Ajuste_Media_Idx"]), 1), "Caducidad": round(float(mq["Caducidad_Media_Idx"]), 1), "Riesgo_Cont_Pct": round(float(mq["Riesgo_Contaminacion_Pct"]), 1), "Familias": mq["Familias_Cubiertas"], "Coste_EUR_Dia": int(mq["Coste_EUR_Dia"])},
-        ]), hide_index=True, use_container_width=True)
+        st.dataframe(
+            pd.DataFrame([
+                {
+                    "Motor": "Regla Base", "Configuracion": mb["Configuracion"],
+                    "Score": round(float(mb["Score_Objetivo"]), 2),
+                    "Ventana_Idx": round(float(mb["Cumplimiento_Media_Idx"]), 1),
+                    "Previsibilidad": round(float(mb["Previsibilidad_Media_Idx"]), 1),
+                    "Riesgo_2Visita_Pct": round(float(mb["Riesgo_Segunda_Visita_Pct"]), 1),
+                    "Zonas": mb["Zonas_Cubiertas"], "Coste_EUR_Dia": int(mb["Coste_EUR_Dia"]),
+                },
+                {
+                    "Motor": "MILP", "Configuracion": mm["Configuracion"],
+                    "Score": round(float(mm["Score_Objetivo"]), 2),
+                    "Ventana_Idx": round(float(mm["Cumplimiento_Media_Idx"]), 1),
+                    "Previsibilidad": round(float(mm["Previsibilidad_Media_Idx"]), 1),
+                    "Riesgo_2Visita_Pct": round(float(mm["Riesgo_Segunda_Visita_Pct"]), 1),
+                    "Zonas": mm["Zonas_Cubiertas"], "Coste_EUR_Dia": int(mm["Coste_EUR_Dia"]),
+                },
+                {
+                    "Motor": "QAOA Híbrido", "Configuracion": mq["Configuracion"],
+                    "Score": round(float(mq["Score_Objetivo"]), 2),
+                    "Ventana_Idx": round(float(mq["Cumplimiento_Media_Idx"]), 1),
+                    "Previsibilidad": round(float(mq["Previsibilidad_Media_Idx"]), 1),
+                    "Riesgo_2Visita_Pct": round(float(mq["Riesgo_Segunda_Visita_Pct"]), 1),
+                    "Zonas": mq["Zonas_Cubiertas"], "Coste_EUR_Dia": int(mq["Coste_EUR_Dia"]),
+                },
+            ]),
+            hide_index=True,
+            use_container_width=True,
+        )
 
         fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15.5, 4.2))
-        bars = ax1.bar(["Base", "MILP", "QAOA"], [float(mb["Score_Objetivo"]), float(mm["Score_Objetivo"]), float(mq["Score_Objetivo"])], color=["#94a3b8", "#0f766e", "#b45309"], width=0.5)
+        bars = ax1.bar(
+            ["Base", "MILP", "QAOA"],
+            [float(mb["Score_Objetivo"]), float(mm["Score_Objetivo"]), float(mq["Score_Objetivo"])],
+            color=["#94a3b8", "#1e293b", "#ea580c"],
+            width=0.5,
+        )
         ax1.set_title("Score Objetivo (Misma Función)")
         for b in bars:
             h = b.get_height()
             ax1.text(b.get_x() + b.get_width() / 2, h + 1.2, f"{h:.2f}", ha="center", va="bottom", fontsize=8.5, fontweight="bold")
-        ax2.hist(mc_base["ajuste_media"], bins=25, alpha=0.5, color="#94a3b8", label="Base")
-        ax2.hist(mc_ref["ajuste_media"], bins=25, alpha=0.75, color="#0f766e", label=res["metodo_ref"])
-        ax2.axvline(ps["cad_obj"], color="#b45309", linestyle="--", label="Cad. Obj.")
-        ax2.set_title(f"Ajuste Secuencia ({ps['iter_mc']} sim.)")
+        ax2.hist(mc_base["cump_media"], bins=25, alpha=0.5, color="#94a3b8", label="Base")
+        ax2.hist(mc_ref["cump_media"], bins=25, alpha=0.75, color="#1e293b", label=res["metodo_ref"])
+        ax2.axvline(ps["prev_obj"], color="#ea580c", linestyle="--", label="Prev. Obj.")
+        ax2.set_title(f"Cumplimiento Ventana ({ps['iter_mc']} sim.)")
         ax2.legend(fontsize=7.5)
 
         p_min = max(400, int(np.floor((ps["fijo"] + float(np.sort(res["c_var"])[:res["k"]].sum())) / 50.0) * 50))
@@ -593,29 +674,31 @@ with tab2:
         p_grid = sorted(set(list(range(p_min, p_max + 1, 50)) + [ps["pres"]]))
         cap_grid = []
         for pv in p_grid:
-            ip = resolver_milp(df_r, res["k"], float(pv), float(ps["fijo"]), float(ps["limpieza"]), res["pares"], res["su"], res["idx_base"])
-            ip, _ = reparar_factibilidad(ip, res["k"], float(pv), float(ps["fijo"]), float(ps["limpieza"]), float(ps["cad_obj"]), df_r, res["pares"], res["su"])
-            cap_grid.append(float(df_r["Ajuste_Secuencia_Idx"].iloc[ip].mean()))
-        ax3.plot(p_grid, cap_grid, marker="o", markersize=3, color="#0f766e")
+            ip = resolver_milp(df_r, res["k"], float(pv), float(ps["fijo"]), float(ps["friccion"]), res["pares"], res["su"], res["idx_base"])
+            ip, _ = reparar_factibilidad(ip, res["k"], float(pv), float(ps["fijo"]), float(ps["friccion"]), float(ps["prev_obj"]), df_r, res["pares"], res["su"])
+            cap_grid.append(float(df_r["Cumplimiento_Ventana_Idx"].iloc[ip].mean()))
+        ax3.plot(p_grid, cap_grid, marker="o", markersize=3, color="#1e293b")
         ax3.axvline(ps["pres"], color="#dc2626", linestyle="--", label="Presupuesto")
         ax3.set_title("Sensibilidad Presupuestaria (MILP)")
         ax3.legend(fontsize=7.5)
         plt.tight_layout()
         st.pyplot(fig)
 
-        st.subheader("🧪 Coste Operativo Ajustado por Lote GMP Seleccionado (€)")
+        st.subheader("🚚 Coste Operativo Ajustado por Ruta Seleccionada (€)")
         df_sel = df_r.iloc[res["idx_ref"]].copy()
-        df_sel["Coste_Lote_Ajustado_EUR"] = (df_sel["Coste_Lote_EUR"] + df_sel["Coste_Limpieza_Cruzada_EUR"] * float(ps["limpieza"])).round(0).astype(int)
-        fig_l, ax_l = plt.subplots(figsize=(9.5, 3.2))
-        ax_l.barh(df_sel["Lote_Campana_GMP"], df_sel["Coste_Lote_Ajustado_EUR"], color="#b45309", alpha=0.9)
-        ax_l.invert_yaxis()
-        ax_l.set_xlabel("Coste Ajustado por Lote (€)")
+        df_sel["Coste_Ruta_Ajustado_EUR"] = (
+            df_sel["Coste_Ruta_EUR"] + df_sel["Coste_Friccion_Muelle_EUR"] * float(ps["friccion"])
+        ).round(0).astype(int)
+        fig_r, ax_r = plt.subplots(figsize=(9.5, 3.2))
+        ax_r.barh(df_sel["Ruta_Ventana_Muelle"], df_sel["Coste_Ruta_Ajustado_EUR"], color="#ea580c", alpha=0.9)
+        ax_r.invert_yaxis()
+        ax_r.set_xlabel("Coste Ajustado por Ruta (€)")
         plt.tight_layout()
-        st.pyplot(fig_l)
+        st.pyplot(fig_r)
         st.dataframe(df_sel, hide_index=True, use_container_width=True)
 
 with tab3:
-    res = st.session_state.get("res_p19")
+    res = st.session_state.get("res_p18")
     if res is None:
         st.info("Ejecuta primero la optimización en la pestaña 2.")
     else:
@@ -626,7 +709,7 @@ with tab3:
         m3.metric(f"Coste Medio Horizonte ({ps['horizonte']} j.)", f"{int(round(float(mc_ref['coste_horizonte'].mean()))):,} €")
         fig_m, ax_m = plt.subplots(figsize=(9.5, 3.4))
         ax_m.hist(mc_base["coste_dia"], bins=25, alpha=0.5, color="#94a3b8", label="Base")
-        ax_m.hist(mc_ref["coste_dia"], bins=25, alpha=0.75, color="#b45309", label=res["metodo_ref"])
+        ax_m.hist(mc_ref["coste_dia"], bins=25, alpha=0.75, color="#ea580c", label=res["metodo_ref"])
         ax_m.axvline(ps["pres"], color="#dc2626", linestyle="--", label="Tope")
         ax_m.legend()
         plt.tight_layout()
@@ -634,12 +717,12 @@ with tab3:
 
         t1, t2, t3, t4 = st.columns(4)
         t1.metric("Bloques QAOA", f"{res['bloques']}")
-        t2.metric("Lotes Directos QAOA", f"{res['directos_qaoa']} / {res['k']}")
+        t2.metric("Rutas Directas QAOA", f"{res['directos_qaoa']} / {res['k']}")
         t3.metric("Profundidad Acumulada", f"{res['prof']}")
         t4.metric("Puertas Totales", f"{res['puertas']}")
 
 with tab4:
-    res = st.session_state.get("res_p19")
+    res = st.session_state.get("res_p18")
     if res is None:
         st.info("Ejecuta primero la optimización en la pestaña 2.")
     else:
@@ -647,7 +730,7 @@ with tab4:
         buf = io.BytesIO()
         with pd.ExcelWriter(buf, engine="openpyxl") as writer:
             pd.DataFrame([res["mb"], res["mm"], res["mq"]]).to_excel(writer, sheet_name="Comparativa_Motores", index=False)
-            res["df"].iloc[res["idx_ref"]].to_excel(writer, sheet_name="Lotes_Seleccionados", index=False)
+            res["df"].iloc[res["idx_ref"]].to_excel(writer, sheet_name="Rutas_Seleccionadas", index=False)
             pd.DataFrame({
                 "Escenario_ID": np.arange(1, ps["iter_mc"] + 1),
                 "Coste_Dia_EUR": np.round(res["mc_ref"]["coste_dia"], 2),
@@ -663,6 +746,6 @@ with tab4:
         st.download_button(
             label="📊 Descargar Informe Auditado (.xlsx)",
             data=buf.getvalue(),
-            file_name=f"auditoria_scheduling_gmp_{datetime.now().strftime('%Y%m%d')}.xlsx",
+            file_name=f"auditoria_ultima_milla_{datetime.now().strftime('%Y%m%d')}.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         )
