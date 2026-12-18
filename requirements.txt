@@ -1,0 +1,9 @@
+streamlit
+numpy
+pandas
+scipy
+qiskit
+qiskit-algorithms
+qiskit-optimization
+matplotlib
+openpyxl
